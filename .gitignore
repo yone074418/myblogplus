@@ -1,0 +1,13 @@
+target/
+*.log
+.idea/
+.vscode/
+*.iml
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+
+# Local runtime/config files
+.env
+.env.*

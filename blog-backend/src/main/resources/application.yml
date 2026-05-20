@@ -1,0 +1,31 @@
+server:
+  port: 8080
+
+spring:
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+  application:
+    name: vibecoding-myblog
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${BLOG_DB_URL:jdbc:mysql://localhost:3306/vibecoding-myblog?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${BLOG_DB_USERNAME:root}
+    password: ${BLOG_DB_PASSWORD:1234}
+  data:
+    redis:
+      host: ${BLOG_REDIS_HOST:127.0.0.1}
+      port: ${BLOG_REDIS_PORT:6379}
+      database: ${BLOG_REDIS_DATABASE:0}
+      password: ${BLOG_REDIS_PASSWORD:}
+      timeout: ${BLOG_REDIS_TIMEOUT:3s}
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+
+jwt:
+  secret: ${BLOG_JWT_SECRET:please-change-this-secret-in-local-env}
+  expire-seconds: ${BLOG_JWT_EXPIRE_SECONDS:7200}
