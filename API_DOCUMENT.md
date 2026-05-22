@@ -1,13 +1,19 @@
 # myblogplus API Notes
 
-This document records the backend API status by version. Keep implementation aligned with `AGENTS.md`: do not jump ahead to later version features.
+This document records implemented backend APIs and planned APIs by version. Keep implementation aligned with `AGENTS.md`: do not jump ahead to later version features.
 
 ## Base
 
 - Local backend: `http://localhost:8080`
 - API prefix: `/api`
 - Admin API prefix: `/api/admin`
-- Response shape:
+- Auth header:
+
+```http
+Authorization: Bearer <token>
+```
+
+Unified response:
 
 ```json
 {
@@ -17,15 +23,22 @@ This document records the backend API status by version. Keep implementation ali
 }
 ```
 
-## Authentication
+Paged response:
 
-Authenticated requests must include:
-
-```http
-Authorization: Bearer <token>
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "list": [],
+    "total": 0,
+    "pageNum": 1,
+    "pageSize": 10
+  }
+}
 ```
 
-Current backend security rules:
+## Security Rules
 
 - `GET /api/health`: public
 - `GET /api/health/redis`: public
@@ -42,11 +55,6 @@ Current backend security rules:
 
 ```http
 GET /api/health
-```
-
-### Redis Health
-
-```http
 GET /api/health/redis
 ```
 
@@ -161,6 +169,16 @@ GET /api/articles?pageNum=1&pageSize=10&keyword=Spring&categoryId=1&tagId=2
 
 Only `published` articles are returned.
 
+Query parameters:
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| pageNum | number | no | 1 | Page number |
+| pageSize | number | no | 10 | Page size, capped by backend |
+| keyword | string | no | none | Match title and summary |
+| categoryId | number | no | none | Filter by category |
+| tagId | number | no | none | Filter by tag |
+
 ### Public Article Detail
 
 ```http
@@ -169,15 +187,132 @@ GET /api/articles/{id}
 
 Only `published` articles are visible. Draft and hidden articles return not found.
 
+## Planned APIs
+
+### V0.1 Public Display
+
+Not implemented:
+
+```http
+GET /api/categories
+GET /api/tags
+```
+
+Purpose:
+
+- Show enabled categories on the blog frontend.
+- Show tags for filtering and navigation.
+- Support article filtering by `categoryId` and `tagId` together with `GET /api/articles`.
+
+### V0.2 Frontend Auth Integration
+
+Backend implemented, frontend not implemented:
+
+```http
+POST /api/auth/login
+GET /api/auth/check
+GET /api/auth/me
+GET /api/admin/auth/check
+```
+
+Frontend still needs:
+
+- Login page
+- Token storage
+- Axios auth header
+- Route guards
+- Logout
+- Login mascot interaction
+- Token expired handling
+
+### V0.3 Admin Article Management
+
+Not implemented:
+
+```http
+GET /api/admin/articles?pageNum=1&pageSize=10&keyword=Spring&status=draft&categoryId=1
+GET /api/admin/articles/{id}
+POST /api/admin/articles
+PUT /api/admin/articles/{id}
+POST /api/admin/articles/draft
+POST /api/admin/articles/{id}/publish
+POST /api/admin/articles/{id}/hide
+DELETE /api/admin/articles/{id}
+GET /api/admin/articles/{id}/preview
+```
+
+Rules:
+
+- All endpoints require admin role.
+- Admin can see draft, published, and hidden articles.
+- Frontend public pages still show only `published` articles.
+- Publishing requires non-empty title and content.
+- Delete must be confirmed by frontend and authorized by backend.
+
+### V0.4 Category And Tag Management
+
+Not implemented:
+
+```http
+GET /api/admin/categories?pageNum=1&pageSize=10&keyword=backend
+POST /api/admin/categories
+PUT /api/admin/categories/{id}
+DELETE /api/admin/categories/{id}
+GET /api/admin/tags?pageNum=1&pageSize=10&keyword=Spring
+POST /api/admin/tags
+PUT /api/admin/tags/{id}
+DELETE /api/admin/tags/{id}
+```
+
+Rules:
+
+- All admin endpoints require admin role.
+- Category names cannot duplicate.
+- Tag names cannot duplicate.
+- Deleting a category with articles should be blocked.
+- Deleting a tag should remove `article_tag` relations, not delete articles.
+
+### V0.5 Comment Management
+
+Not implemented:
+
+```http
+GET /api/articles/{articleId}/comments?pageNum=1&pageSize=10
+POST /api/comments
+GET /api/admin/comments?pageNum=1&pageSize=10&articleId=1&status=pending
+POST /api/admin/comments/{id}/approve
+POST /api/admin/comments/{id}/hide
+POST /api/admin/comments/{id}/reject
+DELETE /api/admin/comments/{id}
+```
+
+Rules:
+
+- Public article detail shows only approved comments.
+- Admin can review, hide, reject, and delete comments.
+- Comment content must be filtered against unsafe scripts.
+- Visitor comment submission can remain optional for MVP.
+
+### V0.6 Search And Reading Experience
+
+Not implemented:
+
+```http
+POST /api/articles/{id}/view
+GET /api/articles/{id}/neighbors
+```
+
+Frontend not implemented:
+
+- Search page
+- Article table of contents
+- Code highlighting
+- Back to top
+- Empty and loading states
+- Mobile reading refinements
+
 ## V0.2 Notes
 
 - JWT is stateless. Logout is handled on the frontend by removing the local token.
 - `BLOG_JWT_SECRET` must be configured in production and should be at least 32 characters.
 - The backend, not the frontend, enforces admin access for `/api/admin/**`.
-
-## Next Versions
-
-- V0.3: admin article management
-- V0.4: category and tag management
-- V0.5: comment management
-- V0.6: search and reading experience improvements
