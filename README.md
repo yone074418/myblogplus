@@ -17,6 +17,8 @@
 - MySQL 数据模型与建表脚本
 - 文章公开列表接口
 - 文章公开详情接口
+- 分类公开列表接口
+- 标签公开列表接口
 - 前台只展示 `published` 状态文章
 - 草稿和下架文章不会通过公开详情接口访问
 
@@ -26,8 +28,8 @@
 - 前台首页
 - 文章列表页
 - 文章详情页
-- 分类展示与筛选页
-- 标签展示与筛选页
+- 分类展示与筛选页前端
+- 标签展示与筛选页前端
 - 前端移动端基础适配
 
 ### V0.2 登录和权限版本
@@ -156,6 +158,38 @@ GET /api/articles?pageNum=1&pageSize=10
 GET /api/articles/{id}
 ```
 
+### V0.3 后台文章查看接口
+
+```http
+GET /api/admin/articles?pageNum=1&pageSize=10&keyword=Spring&status=draft&categoryId=1
+GET /api/admin/articles/{id}
+POST /api/admin/articles
+PUT /api/admin/articles/{id}
+POST /api/admin/articles/{id}/publish
+GET /api/admin/articles/{id}/preview
+DELETE /api/admin/articles/{id}
+```
+
+说明：
+
+- 已实现管理员文章分页列表和管理员文章详情。
+- 需要 `Authorization: Bearer <admin-token>`。
+- 接口由 `/api/admin/**` 权限规则保护，只允许管理员访问。
+- 管理员可以查看 `draft`、`published`、`hidden` 等所有状态文章。
+- `POST /api/admin/articles` 已实现新增草稿文章，创建后固定保存为 `draft`，不发布文章。
+- 新增草稿允许标题和 Markdown 正文为空，可选绑定分类和多个标签。
+- V0.3 后台文章管理后端闭环已完成：支持编辑保存草稿、预览、发布和删除文章。
+- 编辑保存草稿会替换或清空文章标签关联，发布时校验标题和 Markdown 正文不能为空。
+- 删除文章会同步删除 `article_tag` 关联。
+- 本小步不包含隐藏文章、分类管理、标签管理、评论管理或前端页面。
+
+### 分类和标签公开查询
+
+```http
+GET /api/categories
+GET /api/tags
+```
+
 更多接口说明见 [API_DOCUMENT.md](API_DOCUMENT.md)。
 
 ## 未实现功能清单
@@ -169,7 +203,7 @@ GET /api/articles/{id}
 - 实现文章详情
 - 实现分类展示
 - 实现标签展示
-- 接入文章公开列表和详情接口
+- 接入文章、分类、标签公开接口
 - Mock 或接口兼容空状态
 - 移动端基础适配
 
@@ -189,6 +223,10 @@ GET /api/articles/{id}
 - 后台首页占位，不实现复杂管理能力
 
 ### V0.3 后台文章管理版本
+
+- 后端闭环已完成：管理员文章列表、详情、新增草稿、编辑保存草稿、预览、发布、删除。
+- 前端后台页面、Markdown 编辑器、离开编辑页未保存提示仍未实现。
+- 分类管理、标签管理、评论管理仍按 V0.4 / V0.5 后续版本处理。
 
 - 后台首页
 - 后台文章管理列表
