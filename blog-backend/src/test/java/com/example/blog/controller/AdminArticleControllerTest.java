@@ -65,4 +65,62 @@ class AdminArticleControllerTest {
         assertThat(result.getCode()).isEqualTo(200);
         assertThat(result.getData()).isSameAs(detailVO);
     }
+
+    @Test
+    void updateDraftArticleReturnsSuccessResult() {
+        ArticleService articleService = mock(ArticleService.class);
+        ArticleSaveDTO saveDTO = new ArticleSaveDTO();
+        saveDTO.setTitle("Draft title");
+        ArticleDetailVO detailVO = new ArticleDetailVO();
+        detailVO.setId(10L);
+        detailVO.setStatus("draft");
+        when(articleService.updateDraftArticle(10L, saveDTO)).thenReturn(detailVO);
+        AdminArticleController controller = new AdminArticleController(articleService);
+
+        Result<ArticleDetailVO> result = controller.updateDraftArticle(10L, saveDTO);
+
+        assertThat(result.getCode()).isEqualTo(200);
+        assertThat(result.getData()).isSameAs(detailVO);
+    }
+
+    @Test
+    void publishArticleReturnsSuccessResult() {
+        ArticleService articleService = mock(ArticleService.class);
+        ArticleDetailVO detailVO = new ArticleDetailVO();
+        detailVO.setId(10L);
+        detailVO.setStatus("published");
+        when(articleService.publishArticle(10L)).thenReturn(detailVO);
+        AdminArticleController controller = new AdminArticleController(articleService);
+
+        Result<ArticleDetailVO> result = controller.publishArticle(10L);
+
+        assertThat(result.getCode()).isEqualTo(200);
+        assertThat(result.getData()).isSameAs(detailVO);
+    }
+
+    @Test
+    void previewAdminArticleReturnsSuccessResult() {
+        ArticleService articleService = mock(ArticleService.class);
+        ArticleDetailVO detailVO = new ArticleDetailVO();
+        detailVO.setId(10L);
+        detailVO.setStatus("draft");
+        when(articleService.previewAdminArticle(10L)).thenReturn(detailVO);
+        AdminArticleController controller = new AdminArticleController(articleService);
+
+        Result<ArticleDetailVO> result = controller.previewAdminArticle(10L);
+
+        assertThat(result.getCode()).isEqualTo(200);
+        assertThat(result.getData()).isSameAs(detailVO);
+    }
+
+    @Test
+    void deleteArticleReturnsSuccessResult() {
+        ArticleService articleService = mock(ArticleService.class);
+        AdminArticleController controller = new AdminArticleController(articleService);
+
+        Result<Void> result = controller.deleteArticle(10L);
+
+        assertThat(result.getCode()).isEqualTo(200);
+        assertThat(result.getData()).isNull();
+    }
 }

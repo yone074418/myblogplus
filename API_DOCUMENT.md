@@ -243,7 +243,7 @@ Content-Type: application/json
 
 Admin endpoint. Requires login and admin role through the `/api/admin/**` security rule.
 
-This endpoint only creates a new article and saves it as `draft`. It does not publish, preview, edit, hide, or delete articles.
+This endpoint only creates a new article and saves it as `draft`. It does not publish, hide, or delete articles.
 
 Request:
 
@@ -269,6 +269,87 @@ Rules:
 - When `tagIds` is empty or omitted, no `article_tag` relation is written.
 
 Response data is `ArticleDetailVO`, including the new article `id`, `status = draft`, `contentMd`, `categoryName`, and `tags`.
+
+### Admin Update Draft Article
+
+```http
+PUT /api/admin/articles/{id}
+Authorization: Bearer <admin-token>
+Content-Type: application/json
+```
+
+Admin endpoint. Requires login and admin role through the `/api/admin/**` security rule.
+
+This endpoint edits an existing article and saves it as `draft`. It does not publish the article.
+
+Rules:
+
+- Missing article returns `404` with `article not found`.
+- `title` and `contentMd` may be empty.
+- `status` is always saved as `draft`.
+- `authorId`, `viewCount`, `likeCount`, `commentCount`, and `createdAt` are not changed.
+- `updatedAt` is set to the current time.
+- `publishedAt` is cleared.
+- `title`, `summary`, `contentMd`, `coverImage`, `categoryId`, and `isTop` are updated from the request.
+- When `tagIds` is empty or omitted, existing `article_tag` relations are cleared.
+- When `tagIds` has values, existing `article_tag` relations are replaced.
+
+Response data is `ArticleDetailVO`.
+
+### Admin Publish Article
+
+```http
+POST /api/admin/articles/{id}/publish
+Authorization: Bearer <admin-token>
+```
+
+Admin endpoint. Requires login and admin role through the `/api/admin/**` security rule.
+
+Rules:
+
+- Missing article returns `404` with `article not found`.
+- Empty `title` returns `400` with `title is required`.
+- Empty `contentMd` returns `400` with `content is required`.
+- `status` is set to `published`.
+- `publishedAt` and `updatedAt` are set to the current time.
+- Tag relations are not changed.
+
+Response data is `ArticleDetailVO`.
+
+### Admin Preview Article
+
+```http
+GET /api/admin/articles/{id}/preview
+Authorization: Bearer <admin-token>
+```
+
+Admin endpoint. Requires login and admin role through the `/api/admin/**` security rule.
+
+Admin can preview an article in any status. This endpoint returns `ArticleDetailVO` and does not modify article status or any article fields.
+
+Failure cases:
+
+| Case | code | message |
+|---|---:|---|
+| Article does not exist | 404 | article not found |
+
+### Admin Delete Article
+
+```http
+DELETE /api/admin/articles/{id}
+Authorization: Bearer <admin-token>
+```
+
+Admin endpoint. Requires login and admin role through the `/api/admin/**` security rule.
+
+Rules:
+
+- Missing article returns `404` with `article not found`.
+- The article is deleted.
+- Related `article_tag` rows are deleted together.
+- Frontend double confirmation is handled by the frontend later.
+
+Response data is `null`.
 
 ### Public Category List
 
@@ -376,17 +457,17 @@ Implemented in backend steps:
 GET /api/admin/articles?pageNum=1&pageSize=10&keyword=Spring&status=draft&categoryId=1
 GET /api/admin/articles/{id}
 POST /api/admin/articles
+PUT /api/admin/articles/{id}
+POST /api/admin/articles/{id}/publish
+GET /api/admin/articles/{id}/preview
+DELETE /api/admin/articles/{id}
 ```
 
 Not implemented:
 
 ```http
-PUT /api/admin/articles/{id}
 POST /api/admin/articles/draft
-POST /api/admin/articles/{id}/publish
 POST /api/admin/articles/{id}/hide
-DELETE /api/admin/articles/{id}
-GET /api/admin/articles/{id}/preview
 ```
 
 Rules:
@@ -396,6 +477,8 @@ Rules:
 - Frontend public pages still show only `published` articles.
 - Publishing requires non-empty title and content.
 - Delete must be confirmed by frontend and authorized by backend.
+- Backend V0.3 admin article management loop is complete.
+- Category management, tag management, comment management, hidden article workflow, and frontend pages are not part of this step.
 
 ### V0.4 Category And Tag Management
 

@@ -164,6 +164,10 @@ GET /api/articles/{id}
 GET /api/admin/articles?pageNum=1&pageSize=10&keyword=Spring&status=draft&categoryId=1
 GET /api/admin/articles/{id}
 POST /api/admin/articles
+PUT /api/admin/articles/{id}
+POST /api/admin/articles/{id}/publish
+GET /api/admin/articles/{id}/preview
+DELETE /api/admin/articles/{id}
 ```
 
 说明：
@@ -174,7 +178,10 @@ POST /api/admin/articles
 - 管理员可以查看 `draft`、`published`、`hidden` 等所有状态文章。
 - `POST /api/admin/articles` 已实现新增草稿文章，创建后固定保存为 `draft`，不发布文章。
 - 新增草稿允许标题和 Markdown 正文为空，可选绑定分类和多个标签。
-- 本小步不包含编辑已有文章、预览、发布、隐藏或删除文章。
+- V0.3 后台文章管理后端闭环已完成：支持编辑保存草稿、预览、发布和删除文章。
+- 编辑保存草稿会替换或清空文章标签关联，发布时校验标题和 Markdown 正文不能为空。
+- 删除文章会同步删除 `article_tag` 关联。
+- 本小步不包含隐藏文章、分类管理、标签管理、评论管理或前端页面。
 
 ### 分类和标签公开查询
 
@@ -216,6 +223,10 @@ GET /api/tags
 - 后台首页占位，不实现复杂管理能力
 
 ### V0.3 后台文章管理版本
+
+- 后端闭环已完成：管理员文章列表、详情、新增草稿、编辑保存草稿、预览、发布、删除。
+- 前端后台页面、Markdown 编辑器、离开编辑页未保存提示仍未实现。
+- 分类管理、标签管理、评论管理仍按 V0.4 / V0.5 后续版本处理。
 
 - 后台首页
 - 后台文章管理列表

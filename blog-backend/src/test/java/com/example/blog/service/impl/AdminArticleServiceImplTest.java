@@ -226,6 +226,218 @@ class AdminArticleServiceImplTest {
         assertThat(detail.getStatus()).isEqualTo("draft");
     }
 
+    @Test
+    void updateDraftArticleReturnsDraftDetail() {
+        ArticleServiceImpl articleService = new ArticleServiceImpl(
+                articleMapper, categoryMapper, tagMapper, articleTagMapper);
+        Article article = article(20L, 2L, "published");
+        article.setAuthorId(7L);
+        article.setCreatedAt(LocalDateTime.of(2026, 5, 1, 10, 0));
+        article.setPublishedAt(LocalDateTime.of(2026, 5, 20, 10, 0));
+        ArticleSaveDTO saveDTO = articleSaveDTO();
+        saveDTO.setTitle("Updated draft");
+        saveDTO.setContentMd("# Updated");
+        when(articleMapper.selectById(20L)).thenReturn(article);
+        when(categoryMapper.selectById(2L)).thenReturn(category(2L, "Backend"));
+        when(articleTagMapper.selectList(any(Wrapper.class))).thenReturn(List.of(articleTag(20L, 3L)));
+        when(tagMapper.selectBatchIds(any())).thenReturn(List.of(tag(3L, "Spring Boot")));
+        ArgumentCaptor<Article> articleCaptor = ArgumentCaptor.forClass(Article.class);
+
+        ArticleDetailVO detail = articleService.updateDraftArticle(20L, saveDTO);
+
+        verify(articleMapper).updateById(articleCaptor.capture());
+        assertThat(articleCaptor.getValue().getId()).isEqualTo(20L);
+        assertThat(articleCaptor.getValue().getAuthorId()).isEqualTo(7L);
+        assertThat(articleCaptor.getValue().getStatus()).isEqualTo("draft");
+        assertThat(articleCaptor.getValue().getPublishedAt()).isNull();
+        assertThat(articleCaptor.getValue().getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 5, 1, 10, 0));
+        assertThat(articleCaptor.getValue().getUpdatedAt()).isNotNull();
+        assertThat(detail.getStatus()).isEqualTo("draft");
+        assertThat(detail.getTitle()).isEqualTo("Updated draft");
+        assertThat(detail.getContentMd()).isEqualTo("# Updated");
+    }
+
+    @Test
+    void updateDraftArticleAllowsEmptyTitleAndContent() {
+        ArticleServiceImpl articleService = new ArticleServiceImpl(
+                articleMapper, categoryMapper, tagMapper, articleTagMapper);
+        Article article = article(21L, 2L, "published");
+        ArticleSaveDTO saveDTO = articleSaveDTO();
+        saveDTO.setTitle("");
+        saveDTO.setContentMd("");
+        saveDTO.setTagIds(List.of());
+        when(articleMapper.selectById(21L)).thenReturn(article);
+        when(articleTagMapper.selectList(any(Wrapper.class))).thenReturn(List.of());
+
+        ArticleDetailVO detail = articleService.updateDraftArticle(21L, saveDTO);
+
+        assertThat(detail.getTitle()).isEmpty();
+        assertThat(detail.getContentMd()).isEmpty();
+        assertThat(detail.getStatus()).isEqualTo("draft");
+    }
+
+    @Test
+    void updateDraftArticleReplacesTagRelationsWhenTagIdsProvided() {
+        ArticleServiceImpl articleService = new ArticleServiceImpl(
+                articleMapper, categoryMapper, tagMapper, articleTagMapper);
+        Article article = article(22L, 2L, "published");
+        ArticleSaveDTO saveDTO = articleSaveDTO();
+        saveDTO.setTagIds(List.of(4L, 5L));
+        when(articleMapper.selectById(22L)).thenReturn(article);
+        when(articleTagMapper.selectList(any(Wrapper.class))).thenReturn(List.of(articleTag(22L, 4L), articleTag(22L, 5L)));
+        when(tagMapper.selectBatchIds(any())).thenReturn(List.of(tag(4L, "MyBatis Plus"), tag(5L, "Security")));
+        ArgumentCaptor<ArticleTag> articleTagCaptor = ArgumentCaptor.forClass(ArticleTag.class);
+
+        ArticleDetailVO detail = articleService.updateDraftArticle(22L, saveDTO);
+
+        verify(articleTagMapper).delete(any(Wrapper.class));
+        verify(articleTagMapper, times(2)).insert(articleTagCaptor.capture());
+        assertThat(articleTagCaptor.getAllValues())
+                .extracting(ArticleTag::getArticleId, ArticleTag::getTagId)
+                .containsExactly(tuple(22L, 4L), tuple(22L, 5L));
+        assertThat(detail.getTags()).extracting("name").containsExactly("MyBatis Plus", "Security");
+    }
+
+    @Test
+    void updateDraftArticleClearsTagRelationsWhenTagIdsEmpty() {
+        ArticleServiceImpl articleService = new ArticleServiceImpl(
+                articleMapper, categoryMapper, tagMapper, articleTagMapper);
+        Article article = article(23L, 2L, "published");
+        ArticleSaveDTO saveDTO = articleSaveDTO();
+        saveDTO.setTagIds(List.of());
+        when(articleMapper.selectById(23L)).thenReturn(article);
+        when(articleTagMapper.selectList(any(Wrapper.class))).thenReturn(List.of());
+
+        ArticleDetailVO detail = articleService.updateDraftArticle(23L, saveDTO);
+
+        verify(articleTagMapper).delete(any(Wrapper.class));
+        verify(articleTagMapper, never()).insert(any(ArticleTag.class));
+        assertThat(detail.getTags()).isEmpty();
+    }
+
+    @Test
+    void updateDraftArticleThrowsNotFoundWhenMissing() {
+        ArticleServiceImpl articleService = new ArticleServiceImpl(
+                articleMapper, categoryMapper, tagMapper, articleTagMapper);
+        when(articleMapper.selectById(99L)).thenReturn(null);
+
+        assertThatThrownBy(() -> articleService.updateDraftArticle(99L, articleSaveDTO()))
+                .isInstanceOfSatisfying(BusinessException.class, exception -> {
+                    assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND);
+                    assertThat(exception.getMessage()).isEqualTo("article not found");
+                });
+    }
+
+    @Test
+    void publishArticleReturnsPublishedDetail() {
+        ArticleServiceImpl articleService = new ArticleServiceImpl(
+                articleMapper, categoryMapper, tagMapper, articleTagMapper);
+        Article article = article(24L, 2L, "draft");
+        article.setTitle("Ready");
+        article.setContentMd("# Ready");
+        when(articleMapper.selectById(24L)).thenReturn(article);
+        when(categoryMapper.selectById(2L)).thenReturn(category(2L, "Backend"));
+        when(articleTagMapper.selectList(any(Wrapper.class))).thenReturn(List.of(articleTag(24L, 3L)));
+        when(tagMapper.selectBatchIds(any())).thenReturn(List.of(tag(3L, "Spring Boot")));
+        ArgumentCaptor<Article> articleCaptor = ArgumentCaptor.forClass(Article.class);
+
+        ArticleDetailVO detail = articleService.publishArticle(24L);
+
+        verify(articleMapper).updateById(articleCaptor.capture());
+        assertThat(articleCaptor.getValue().getStatus()).isEqualTo("published");
+        assertThat(articleCaptor.getValue().getPublishedAt()).isNotNull();
+        assertThat(articleCaptor.getValue().getUpdatedAt()).isNotNull();
+        verify(articleTagMapper, never()).delete(any(Wrapper.class));
+        assertThat(detail.getStatus()).isEqualTo("published");
+        assertThat(detail.getPublishedAt()).isNotNull();
+    }
+
+    @Test
+    void publishArticleRejectsEmptyTitle() {
+        ArticleServiceImpl articleService = new ArticleServiceImpl(
+                articleMapper, categoryMapper, tagMapper, articleTagMapper);
+        Article article = article(25L, 2L, "draft");
+        article.setTitle(" ");
+        article.setContentMd("# Ready");
+        when(articleMapper.selectById(25L)).thenReturn(article);
+
+        assertThatThrownBy(() -> articleService.publishArticle(25L))
+                .isInstanceOfSatisfying(BusinessException.class, exception -> {
+                    assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST);
+                    assertThat(exception.getMessage()).isEqualTo("title is required");
+                });
+    }
+
+    @Test
+    void publishArticleRejectsEmptyContent() {
+        ArticleServiceImpl articleService = new ArticleServiceImpl(
+                articleMapper, categoryMapper, tagMapper, articleTagMapper);
+        Article article = article(26L, 2L, "draft");
+        article.setTitle("Ready");
+        article.setContentMd(" ");
+        when(articleMapper.selectById(26L)).thenReturn(article);
+
+        assertThatThrownBy(() -> articleService.publishArticle(26L))
+                .isInstanceOfSatisfying(BusinessException.class, exception -> {
+                    assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST);
+                    assertThat(exception.getMessage()).isEqualTo("content is required");
+                });
+    }
+
+    @Test
+    void publishArticleThrowsNotFoundWhenMissing() {
+        ArticleServiceImpl articleService = new ArticleServiceImpl(
+                articleMapper, categoryMapper, tagMapper, articleTagMapper);
+        when(articleMapper.selectById(99L)).thenReturn(null);
+
+        assertThatThrownBy(() -> articleService.publishArticle(99L))
+                .isInstanceOfSatisfying(BusinessException.class, exception -> {
+                    assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND);
+                    assertThat(exception.getMessage()).isEqualTo("article not found");
+                });
+    }
+
+    @Test
+    void previewAdminArticleReturnsDetailWithoutChangingStatus() {
+        ArticleServiceImpl articleService = new ArticleServiceImpl(
+                articleMapper, categoryMapper, tagMapper, articleTagMapper);
+        Article article = article(27L, 2L, "draft");
+        article.setContentMd("# Preview");
+        when(articleMapper.selectById(27L)).thenReturn(article);
+        when(articleTagMapper.selectList(any(Wrapper.class))).thenReturn(List.of());
+
+        ArticleDetailVO detail = articleService.previewAdminArticle(27L);
+
+        verify(articleMapper, never()).updateById(any(Article.class));
+        assertThat(detail.getStatus()).isEqualTo("draft");
+        assertThat(detail.getContentMd()).isEqualTo("# Preview");
+    }
+
+    @Test
+    void deleteAdminArticleRemovesArticleAndTagRelations() {
+        ArticleServiceImpl articleService = new ArticleServiceImpl(
+                articleMapper, categoryMapper, tagMapper, articleTagMapper);
+        when(articleMapper.selectById(28L)).thenReturn(article(28L, 2L, "draft"));
+
+        articleService.deleteAdminArticle(28L);
+
+        verify(articleTagMapper).delete(any(Wrapper.class));
+        verify(articleMapper).deleteById(28L);
+    }
+
+    @Test
+    void deleteAdminArticleThrowsNotFoundWhenMissing() {
+        ArticleServiceImpl articleService = new ArticleServiceImpl(
+                articleMapper, categoryMapper, tagMapper, articleTagMapper);
+        when(articleMapper.selectById(99L)).thenReturn(null);
+
+        assertThatThrownBy(() -> articleService.deleteAdminArticle(99L))
+                .isInstanceOfSatisfying(BusinessException.class, exception -> {
+                    assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND);
+                    assertThat(exception.getMessage()).isEqualTo("article not found");
+                });
+    }
+
     private Article article(Long id, Long categoryId, String status) {
         Article article = new Article();
         article.setId(id);
@@ -236,6 +448,11 @@ class AdminArticleServiceImplTest {
         article.setStatus(status);
         article.setIsTop(false);
         article.setViewCount(12L);
+        article.setLikeCount(3L);
+        article.setCommentCount(4L);
+        article.setAuthorId(7L);
+        article.setContentMd("# Draft");
+        article.setCreatedAt(LocalDateTime.of(2026, 5, 19, 10, 0));
         article.setPublishedAt(LocalDateTime.of(2026, 5, 20, 10, 0));
         article.setUpdatedAt(LocalDateTime.of(2026, 5, 21, 10, 0));
         return article;

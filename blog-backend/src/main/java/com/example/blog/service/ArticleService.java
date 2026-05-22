@@ -17,4 +17,12 @@ public interface ArticleService {
     ArticleDetailVO getAdminArticleDetail(Long id);
 
     ArticleDetailVO createDraftArticle(ArticleSaveDTO saveDTO, LoginUser loginUser);
+
+    ArticleDetailVO updateDraftArticle(Long id, ArticleSaveDTO saveDTO);
+
+    ArticleDetailVO publishArticle(Long id);
+
+    ArticleDetailVO previewAdminArticle(Long id);
+
+    void deleteAdminArticle(Long id);
 }

@@ -160,6 +160,83 @@ public class ArticleServiceImpl implements ArticleService {
         return toArticleDetailVO(article);
     }
 
+    @Override
+    public ArticleDetailVO updateDraftArticle(Long id, ArticleSaveDTO saveDTO) {
+        Article article = findAdminArticleOrThrow(id);
+        LocalDateTime now = LocalDateTime.now();
+
+        article.setCategoryId(saveDTO.getCategoryId());
+        article.setTitle(saveDTO.getTitle());
+        article.setSummary(saveDTO.getSummary());
+        article.setContentMd(saveDTO.getContentMd());
+        article.setCoverImage(saveDTO.getCoverImage());
+        article.setStatus(STATUS_DRAFT);
+        article.setIsTop(Boolean.TRUE.equals(saveDTO.getIsTop()));
+        article.setPublishedAt(null);
+        article.setUpdatedAt(now);
+        articleMapper.updateById(article);
+
+        replaceArticleTags(article.getId(), saveDTO.getTagIds(), now);
+        return toArticleDetailVO(article);
+    }
+
+    @Override
+    public ArticleDetailVO publishArticle(Long id) {
+        Article article = findAdminArticleOrThrow(id);
+        if (!StringUtils.hasText(article.getTitle())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "title is required");
+        }
+        if (!StringUtils.hasText(article.getContentMd())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "content is required");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        article.setStatus(STATUS_PUBLISHED);
+        article.setPublishedAt(now);
+        article.setUpdatedAt(now);
+        articleMapper.updateById(article);
+        return toArticleDetailVO(article);
+    }
+
+    @Override
+    public ArticleDetailVO previewAdminArticle(Long id) {
+        return toArticleDetailVO(findAdminArticleOrThrow(id));
+    }
+
+    @Override
+    public void deleteAdminArticle(Long id) {
+        findAdminArticleOrThrow(id);
+        deleteArticleTags(id);
+        articleMapper.deleteById(id);
+    }
+
+    private Article findAdminArticleOrThrow(Long id) {
+        Article article = articleMapper.selectById(id);
+        if (article == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "article not found");
+        }
+        return article;
+    }
+
+    private void replaceArticleTags(Long articleId, List<Long> tagIds, LocalDateTime now) {
+        deleteArticleTags(articleId);
+        if (tagIds == null || tagIds.isEmpty()) {
+            return;
+        }
+        for (Long tagId : tagIds) {
+            ArticleTag articleTag = new ArticleTag();
+            articleTag.setArticleId(articleId);
+            articleTag.setTagId(tagId);
+            articleTag.setCreatedAt(now);
+            articleTagMapper.insert(articleTag);
+        }
+    }
+
+    private void deleteArticleTags(Long articleId) {
+        articleTagMapper.delete(new LambdaQueryWrapper<ArticleTag>()
+                .eq(ArticleTag::getArticleId, articleId));
+    }
+
     private ArticleDetailVO toArticleDetailVO(Article article) {
         ArticleDetailVO detailVO = new ArticleDetailVO();
         fillBaseArticleVO(detailVO, article);
