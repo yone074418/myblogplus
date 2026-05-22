@@ -14,4 +14,5 @@ public class ArticleSaveDTO {
     private String coverImage;
     private String status;
     private List<Long> tagIds;
+    private Boolean isTop;
 }

@@ -17,6 +17,8 @@
 - MySQL 数据模型与建表脚本
 - 文章公开列表接口
 - 文章公开详情接口
+- 分类公开列表接口
+- 标签公开列表接口
 - 前台只展示 `published` 状态文章
 - 草稿和下架文章不会通过公开详情接口访问
 
@@ -26,8 +28,8 @@
 - 前台首页
 - 文章列表页
 - 文章详情页
-- 分类展示与筛选页
-- 标签展示与筛选页
+- 分类展示与筛选页前端
+- 标签展示与筛选页前端
 - 前端移动端基础适配
 
 ### V0.2 登录和权限版本
@@ -156,6 +158,31 @@ GET /api/articles?pageNum=1&pageSize=10
 GET /api/articles/{id}
 ```
 
+### V0.3 后台文章查看接口
+
+```http
+GET /api/admin/articles?pageNum=1&pageSize=10&keyword=Spring&status=draft&categoryId=1
+GET /api/admin/articles/{id}
+POST /api/admin/articles
+```
+
+说明：
+
+- 已实现管理员文章分页列表和管理员文章详情。
+- 需要 `Authorization: Bearer <admin-token>`。
+- 接口由 `/api/admin/**` 权限规则保护，只允许管理员访问。
+- 管理员可以查看 `draft`、`published`、`hidden` 等所有状态文章。
+- `POST /api/admin/articles` 已实现新增草稿文章，创建后固定保存为 `draft`，不发布文章。
+- 新增草稿允许标题和 Markdown 正文为空，可选绑定分类和多个标签。
+- 本小步不包含编辑已有文章、预览、发布、隐藏或删除文章。
+
+### 分类和标签公开查询
+
+```http
+GET /api/categories
+GET /api/tags
+```
+
 更多接口说明见 [API_DOCUMENT.md](API_DOCUMENT.md)。
 
 ## 未实现功能清单
@@ -169,7 +196,7 @@ GET /api/articles/{id}
 - 实现文章详情
 - 实现分类展示
 - 实现标签展示
-- 接入文章公开列表和详情接口
+- 接入文章、分类、标签公开接口
 - Mock 或接口兼容空状态
 - 移动端基础适配
 

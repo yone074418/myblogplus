@@ -187,11 +187,154 @@ GET /api/articles/{id}
 
 Only `published` articles are visible. Draft and hidden articles return not found.
 
+### Admin Article List
+
+```http
+GET /api/admin/articles?pageNum=1&pageSize=10&keyword=Spring&status=draft&categoryId=1
+Authorization: Bearer <admin-token>
+```
+
+Admin endpoint. Requires login and admin role through the `/api/admin/**` security rule.
+
+Admin can see articles in any status, including `draft`, `published`, and `hidden`.
+
+Query parameters:
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| pageNum | number | no | 1 | Page number |
+| pageSize | number | no | 10 | Page size, capped by backend |
+| keyword | string | no | none | Match title and summary |
+| status | string | no | none | Filter by article status |
+| categoryId | number | no | none | Filter by category |
+
+Sort:
+
+- `isTop` descending
+- `updatedAt` descending
+- `id` descending
+
+Response data is `PageResult<ArticleVO>`. `ArticleVO` includes category name and tags.
+
+### Admin Article Detail
+
+```http
+GET /api/admin/articles/{id}
+Authorization: Bearer <admin-token>
+```
+
+Admin endpoint. Requires login and admin role through the `/api/admin/**` security rule.
+
+Admin can view any article status. Response data is `ArticleDetailVO`, including `contentMd`, `categoryName`, and `tags`.
+
+Failure cases:
+
+| Case | code | message |
+|---|---:|---|
+| Article does not exist | 404 | article not found |
+
+### Admin Create Draft Article
+
+```http
+POST /api/admin/articles
+Authorization: Bearer <admin-token>
+Content-Type: application/json
+```
+
+Admin endpoint. Requires login and admin role through the `/api/admin/**` security rule.
+
+This endpoint only creates a new article and saves it as `draft`. It does not publish, preview, edit, hide, or delete articles.
+
+Request:
+
+```json
+{
+  "title": "Draft title",
+  "summary": "Draft summary",
+  "contentMd": "# Markdown content",
+  "coverImage": "/cover.png",
+  "categoryId": 1,
+  "tagIds": [1, 2],
+  "isTop": false
+}
+```
+
+Rules:
+
+- `status` is always saved as `draft`.
+- `authorId` comes from the current logged-in admin.
+- `title`, `contentMd`, `categoryId`, and `tagIds` may be empty for drafts.
+- `viewCount`, `likeCount`, and `commentCount` start from `0`.
+- `publishedAt` is `null`.
+- When `tagIds` is empty or omitted, no `article_tag` relation is written.
+
+Response data is `ArticleDetailVO`, including the new article `id`, `status = draft`, `contentMd`, `categoryName`, and `tags`.
+
+### Public Category List
+
+```http
+GET /api/categories
+```
+
+Public endpoint. No login is required. Only enabled categories with `status = 1` are returned.
+
+Sort:
+
+- `sortOrder` ascending
+- `id` descending
+
+Response:
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": [
+    {
+      "id": 1,
+      "name": "Backend",
+      "description": "Java and Spring notes",
+      "articleCount": 12
+    }
+  ]
+}
+```
+
+### Public Tag List
+
+```http
+GET /api/tags
+```
+
+Public endpoint. No login is required.
+
+Sort:
+
+- `articleCount` descending
+- `id` descending
+
+Response:
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": [
+    {
+      "id": 1,
+      "name": "Spring Boot",
+      "color": "#409eff",
+      "articleCount": 8
+    }
+  ]
+}
+```
+
 ## Planned APIs
 
 ### V0.1 Public Display
 
-Not implemented:
+Backend implemented:
 
 ```http
 GET /api/categories
@@ -227,12 +370,17 @@ Frontend still needs:
 
 ### V0.3 Admin Article Management
 
-Not implemented:
+Implemented in backend steps:
 
 ```http
 GET /api/admin/articles?pageNum=1&pageSize=10&keyword=Spring&status=draft&categoryId=1
 GET /api/admin/articles/{id}
 POST /api/admin/articles
+```
+
+Not implemented:
+
+```http
 PUT /api/admin/articles/{id}
 POST /api/admin/articles/draft
 POST /api/admin/articles/{id}/publish
